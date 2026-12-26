@@ -7,32 +7,18 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
 
-    public static bool IsPointerOverMenuButton()
+    /// <summary>True if the current tap belongs to MENU, hint, share or an open popup and not to the level.</summary>
+    public static bool IsPointerOverMenuButton() => GameUI.IsPointerOverUI();
+
+    public static void GoToMainMenu()
     {
-        if (UnityEngine.EventSystems.EventSystem.current == null) return false;
-        if (UnityEngine.InputSystem.Pointer.current == null) return false;
-
-        UnityEngine.EventSystems.PointerEventData eventData = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
-        eventData.position = UnityEngine.InputSystem.Pointer.current.position.ReadValue();
-
-        System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult> results = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
-        UnityEngine.EventSystems.EventSystem.current.RaycastAll(eventData, results);
-        
-        foreach (UnityEngine.EventSystems.RaycastResult result in results)
-        {
-            if (result.gameObject.name == "HomeButton" || result.gameObject.name == "Text" || result.gameObject.name == "DynamicHomeCanvas")
-            {
-                return true;
-            }
-        }
-        return false;
+        if (TransitionManager.Instance != null) TransitionManager.Instance.LoadScene("MainMenu", "MAIN MENU");
+        else SceneManager.LoadScene("MainMenu");
     }
 
     [Header("UI Elements")]
-    public GameObject gameOverPanel;
+    public GameObject gameOverPanel; // Old plain panel, kept hidden. ResultScreen replaced it.
     public Text deathCounterText;
-    public Text reasonText;
-    public Text rageMessageText;
 
     [Header("Level Settings")]
     public int currentLevelNumber = 1; // E.g., 1 for Level1, 2 for Level2
@@ -48,6 +34,9 @@ public class GameManager : MonoBehaviour
     public bool isGameOver = false;
     public bool isLevelWon = false;
     private bool canRestart = false;
+    private bool isLeaving = false; // Going to the next level, maybe with a rating card or ad in between
+    private GameObject hintButton;
+    private Transform overlayCanvas; // Canvas of the MENU button, above everything else
 
     private int deathCount = 0;
 
@@ -281,40 +270,45 @@ public class GameManager : MonoBehaviour
 
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // Create the Button GameObject
-        GameObject btnObj = new GameObject("HomeButton");
-        btnObj.transform.SetParent(canvasObj.transform, false);
-        
-        RectTransform btnRect = btnObj.AddComponent<RectTransform>();
-        btnRect.anchorMin = new Vector2(1, 1); // Top Right
-        btnRect.anchorMax = new Vector2(1, 1);
-        btnRect.pivot = new Vector2(1, 1);
-        btnRect.anchoredPosition = new Vector2(-50, -50); // Padding from the corner
-        btnRect.sizeDelta = new Vector2(180, 120);
+        GameUI.IconButton("HomeButton", "home", canvasObj.transform, new Vector2(-100, -105), GoToMainMenu);
+        overlayCanvas = canvasObj.transform;
 
-        Image img = btnObj.AddComponent<Image>();
-        img.color = new Color(0.1f, 0.1f, 0.1f, 0.8f); // Dark semi-transparent background
+        hintButton = HintSystem.CreateButton(canvasObj.transform, currentLevelNumber);
 
-        Button btn = btnObj.AddComponent<Button>();
-        btn.onClick.AddListener(() => { 
-            if (TransitionManager.Instance != null) TransitionManager.Instance.LoadScene("MainMenu", "MAIN MENU");
-            else SceneManager.LoadScene("MainMenu"); 
-        });
+        // Same counter as before, in the game's own font and readable on every background
+        if (deathCounterText != null) deathCounterText.gameObject.SetActive(false);
+        deathCounterText = GameUI.Label("", canvasObj.transform, Vector2.zero, new Vector2(460f, 60f), 40, GameUI.Cream);
+        deathCounterText.alignment = TextAnchor.MiddleLeft;
+        RectTransform counter = deathCounterText.rectTransform;
+        counter.anchorMin = counter.anchorMax = new Vector2(0f, 1f);
+        counter.anchoredPosition = new Vector2(275f, -90f);
+        Outline outline = deathCounterText.gameObject.AddComponent<Outline>();
+        outline.effectColor = GameUI.Ink;
+        outline.effectDistance = new Vector2(4f, -4f);
+        UpdateDeathUI();
+    }
 
-        // Create the Text inside the button
-        GameObject txtObj = new GameObject("Text");
-        txtObj.transform.SetParent(btnObj.transform, false);
-        Text txt = txtObj.AddComponent<Text>();
-        txt.text = "MENU";
-        txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        txt.fontSize = 45;
-        txt.alignment = TextAnchor.MiddleCenter;
-        txt.color = Color.white;
-        
-        RectTransform txtRect = txtObj.GetComponent<RectTransform>();
-        txtRect.anchorMin = Vector2.zero;
-        txtRect.anchorMax = Vector2.one;
-        txtRect.sizeDelta = Vector2.zero;
+    private int LevelDeaths => PlayerPrefs.GetInt("Deaths_L" + currentLevelNumber, 0);
+
+    private void LoadNextLevel()
+    {
+        string nextLevelName = "Level" + (currentLevelNumber + 1);
+
+        // Check if the next level is actually added in Unity Build Settings
+        if (Application.CanStreamedLevelBeLoaded(nextLevelName))
+        {
+            if (TransitionManager.Instance != null) TransitionManager.Instance.LoadLevelWithNumber(nextLevelName, currentLevelNumber + 1, false);
+            else SceneManager.LoadScene(nextLevelName);
+        }
+        else
+        {
+            // Last level of the game: the certificate, then the Main Menu
+            Ending.Show(currentLevelNumber, () =>
+            {
+                if (TransitionManager.Instance != null) TransitionManager.Instance.LoadScene("MainMenu", "THANKS FOR PLAYING!");
+                else SceneManager.LoadScene("MainMenu");
+            });
+        }
     }
 
     private void Update()
@@ -323,7 +317,10 @@ public class GameManager : MonoBehaviour
         if (isGameOver || isLevelWon)
         {
             // Only allow restart after our tiny 0.1s frame-bleed protection has finished
-            if (!canRestart) return;
+            if (!canRestart || isLeaving) return;
+
+            // A scene change (e.g. the Menu button) is already running, so ignore further taps
+            if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning) return;
 
             if (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
             {
@@ -332,23 +329,10 @@ public class GameManager : MonoBehaviour
 
                 if (isLevelWon)
                 {
-                    // Flow shouldn't break! Go directly to the next level.
-                    string nextLevelName = "Level" + (currentLevelNumber + 1);
-                    
-                    if (gameOverPanel != null) gameOverPanel.SetActive(false); // Hide the win screen!
-                    
-                    // Check if the next level is actually added in Unity Build Settings
-                    if (Application.CanStreamedLevelBeLoaded(nextLevelName))
-                    {
-                        if (TransitionManager.Instance != null) TransitionManager.Instance.LoadLevelWithNumber(nextLevelName, currentLevelNumber + 1, false);
-                        else SceneManager.LoadScene(nextLevelName);
-                    }
-                    else
-                    {
-                        // If it's the last level of the game and no next level exists, go to Main Menu
-                        if (TransitionManager.Instance != null) TransitionManager.Instance.LoadScene("MainMenu", "THANKS FOR PLAYING!");
-                        else SceneManager.LoadScene("MainMenu");
-                    }
+                    // Rating card (once) or an ad (every 3 levels), then straight on to the next level
+                    isLeaving = true;
+                    if (RatePrompt.ShouldShow()) RatePrompt.Show(LoadNextLevel);
+                    else AdsManager.ShowInterstitialIfDue(LoadNextLevel);
                 }
                 else
                 {
@@ -373,22 +357,17 @@ public class GameManager : MonoBehaviour
         }
         
         if (deathSound != null) audioSource.PlayOneShot(deathSound);
+        AndroidBridge.Vibrate(90, 255);
 
         // Increment and save death count
         deathCount++;
         PlayerPrefs.SetInt("DeathCount", deathCount);
+        PlayerPrefs.SetInt("Deaths_L" + currentLevelNumber, LevelDeaths + 1);
         PlayerPrefs.Save();
         UpdateDeathUI();
 
-        // Show UI
-        if (gameOverPanel != null)
-        {
-            gameOverPanel.SetActive(true);
-            reasonText.text = "Reason: " + reason;
-            
-            // Add a small hint to tap to restart at the end of the insult
-            rageMessageText.text = rageMessages[Random.Range(0, rageMessages.Length)] + "\n\n(Tap to restart...)";
-        }
+        // Level 2 gives no reason on purpose
+        ResultScreen.Show(false, "YOU DIED", "Reason: " + reason, rageMessages[Random.Range(0, rageMessages.Length)], currentLevelNumber, LevelDeaths);
     }
 
     public void WinLevel()
@@ -407,77 +386,96 @@ public class GameManager : MonoBehaviour
         }
 
         if (winSound != null) audioSource.PlayOneShot(winSound);
+        AndroidBridge.Vibrate(40, 140);
+        AdsManager.CountFinishedLevel();
+        if (hintButton != null) hintButton.SetActive(false);
 
-        if (gameOverPanel != null)
+        string message;
+        if (currentLevelNumber == 1)
         {
-            gameOverPanel.SetActive(true);
-            reasonText.text = "LEVEL PASSED.";
-            
-            if (currentLevelNumber == 1)
-            {
-                rageMessageText.text = "Wow, you beat the easiest level in gaming history. Do you want a medal for basic competence?\n\n(Tap to embarrass yourself in the next level...)";
-            }
-            else if (currentLevelNumber == 2)
-            {
-                rageMessageText.text = "You finally figured out the trick? Took you long enough. Go touch grass before Level 3 breaks you.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 3)
-            {
-                rageMessageText.text = "You figured out you just had to walk backwards? Congrats, you have basic common sense. I bet you still fell for the fake gate at least 10 times though.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 4)
-            {
-                rageMessageText.text = "You broke a perfectly rigged game of Tic-Tac-Toe. Are you proud of cheating your way to victory?\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 5)
-            {
-                rageMessageText.text = "You abused an infinite jump glitch to fly out of the screen. Typical. You'd rather break the game than play it properly.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 6)
-            {
-                rageMessageText.text = "Chasing teleporting apples like a desperate dog. I bet you felt really accomplished eating that last one.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 7)
-            {
-                rageMessageText.text = "You poked an 'i'. What an intellectual mastermind you are. I'm trembling at your genius.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 8)
-            {
-                rageMessageText.text = "You actually read the terms AND didn't fall for the button swap? Okay, you earn exactly one (1) gram of respect. Don't let it get to your head.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 9)
-            {
-                rageMessageText.text = "You literally had to turn the entire world upside down just to get a basketball into an upside-down hoop? Newton is rolling in his grave right now. I bet you looked ridiculous doing that.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 10)
-            {
-                rageMessageText.text = "Two open doors and you trusted neither? You intentionally jumped into a death pit and hugged the wall like a paranoid lunatic just to avoid hidden spikes? Congratulations, your trust issues are now officially terminal.\n\n(Tap to continue...)";
-            }
-            else if (currentLevelNumber == 11)
-            {
-                rageMessageText.text = "You literally just stared at a fake loading screen doing absolutely nothing for 15 seconds. Is this what peak gaming looks like? I'm honestly more disappointed in you for having that much free time.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 12)
-            {
-                rageMessageText.text = "You literally had to hold the dice down with your bare hands to stop me from cheating? Wow. You must be really fun at casinos. Enjoy your fake victory.\n\n(Tap to continue...)";
-            }
-            else if (currentLevelNumber == 13)
-            {
-                rageMessageText.text = "You survived the drunk maze? Your brain must be wired backward anyway. I bet you looked hilarious violently shaking your phone in public though.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 14)
-            {
-                rageMessageText.text = "You cracked the safe. Did your heart skip a beat when the needle hit warp speed? I bet you tapped the screen so hard you almost broke your phone.\n\n(Tap to suffer...)";
-            }
-            else if (currentLevelNumber == 15)
-            {
-                rageMessageText.text = "You actually plugged your real phone into a real charger just to stop some fake digital water from leaking? What's next, blowing on your screen to put out a fire? You're too easily manipulated.\n\n(Tap to suffer...)";
-            }
-            else
-            {
-                rageMessageText.text = "You beat Level " + currentLevelNumber + ". Still doesn't change the fact that you're terrible at this game.\n\n(Tap to continue...)";
-            }
+            message = "Wow, you beat the easiest level in gaming history. Do you want a medal for basic competence?\n\n(Tap to embarrass yourself in the next level...)";
         }
+        else if (currentLevelNumber == 2)
+        {
+            message = "You finally figured out the trick? Took you long enough. Go touch grass before Level 3 breaks you.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 3)
+        {
+            message = "You figured out you just had to walk backwards? Congrats, you have basic common sense. I bet you still fell for the fake gate at least 10 times though.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 4)
+        {
+            message = "You broke a perfectly rigged game of Tic-Tac-Toe. Are you proud of cheating your way to victory?\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 5)
+        {
+            message = "You abused an infinite jump glitch to fly out of the screen. Typical. You'd rather break the game than play it properly.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 6)
+        {
+            message = "Chasing teleporting apples like a desperate dog. I bet you felt really accomplished eating that last one.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 7)
+        {
+            message = "You poked an 'i'. What an intellectual mastermind you are. I'm trembling at your genius.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 8)
+        {
+            message = "You actually read the terms AND didn't fall for the button swap? Okay, you earn exactly one (1) gram of respect. Don't let it get to your head.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 9)
+        {
+            message = "You literally had to turn the entire world upside down just to get a basketball into an upside-down hoop? Newton is rolling in his grave right now. I bet you looked ridiculous doing that.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 10)
+        {
+            message = "Two open doors and you trusted neither? You intentionally jumped into a death pit and hugged the wall like a paranoid lunatic just to avoid hidden spikes? Congratulations, your trust issues are now officially terminal.\n\n(Tap to continue...)";
+        }
+        else if (currentLevelNumber == 11)
+        {
+            message = "You literally just stared at a fake loading screen doing absolutely nothing for 15 seconds. Is this what peak gaming looks like? I'm honestly more disappointed in you for having that much free time.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 12)
+        {
+            message = "You literally had to hold the dice down with your bare hands to stop me from cheating? Wow. You must be really fun at casinos. Enjoy your fake victory.\n\n(Tap to continue...)";
+        }
+        else if (currentLevelNumber == 13)
+        {
+            message = "You survived the drunk maze? Your brain must be wired backward anyway. I bet you looked hilarious violently shaking your phone in public though.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 14)
+        {
+            message = "You cracked the safe. Did your heart skip a beat when the needle hit warp speed? I bet you tapped the screen so hard you almost broke your phone.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 15)
+        {
+            message = "You actually plugged your real phone into a real charger just to stop some fake digital water from leaking? What's next, blowing on your screen to put out a fire? You're too easily manipulated.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 16)
+        {
+            message = "You shook your phone like a maniac to wake up a drawing. I hope someone on the bus was watching. The King is awake now, and he remembers your face.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 17)
+        {
+            message = "You turned down your real phone for a baby that does not exist. There was a victory song just now. You missed it. Turn the volume back up.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 18)
+        {
+            message = "All you had to do was nothing. For five seconds. That is the longest you have left anything alone in your life.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 19)
+        {
+            message = "You pulled a loading bar with your finger. Do you also push the bus when it is late? The file was empty, by the way.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 20)
+        {
+            message = "You just told a game that you are a robot. It explains everything. The reflexes. The deaths. The lack of friends.\n\n(Tap to suffer...)";
+        }
+        else
+        {
+            message = "You beat Level " + currentLevelNumber + ". Still doesn't change the fact that you're terrible at this game.\n\n(Tap to continue...)";
+        }
+        ResultScreen.Show(true, "LEVEL PASSED.", null, message, currentLevelNumber, LevelDeaths);
     }
 
     private void UpdateDeathUI()

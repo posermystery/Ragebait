@@ -66,7 +66,7 @@ public class GateController : MonoBehaviour
             if (!isGateOpen)
             {
                 isGateOpen = true;
-                if (gateOpenSound != null) audioSource.PlayOneShot(gateOpenSound);
+                Sfx.PlayOr(gateOpenSound, audioSource, "gate");
                 
                 if (gateWall != null)
                 {

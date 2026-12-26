@@ -66,7 +66,7 @@ public class Level12DiceManager : MonoBehaviour
         isRolling = true;
         rollCount++;
         
-        if (rollSound != null) audioSource.PlayOneShot(rollSound);
+        Sfx.PlayOr(rollSound, audioSource, "dice");
 
         float timer = 0f;
         float spinSpeed = 1000f; // degrees per second

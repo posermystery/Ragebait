@@ -28,26 +28,23 @@ public class Level11LoadingTroll : MonoBehaviour
     {
         if (isGameOver || isLoadingComplete) return;
 
+        // Don't punish taps made while the transition doors are still moving
+        if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning) return;
+
         // Check if the user is tapping, clicking, or pressing keys impatiently
         bool userTapped = false;
         
         if (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
         {
             // If they click the "MENU" button (handled by GameManager), we shouldn't kill them for trying to pause/quit.
-            // But since GameManager's Menu button is usually a UI button, the click will hit both.
-            // Let's rely on the raw pointer down, but exclude the top right corner where the menu button usually is!
-            Vector2 pos = Pointer.current.position.ReadValue();
-            if (pos.x > Screen.width - 200 && pos.y > Screen.height - 150)
-            {
-                // Likely clicking the MENU button, ignore
-            }
-            else
+            if (!GameManager.IsPointerOverMenuButton())
             {
                 userTapped = true;
             }
         }
 
-        if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)
+        // Escape is the phone's back button, which only opens the menu
+        if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame && !Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             userTapped = true;
         }

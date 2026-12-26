@@ -67,7 +67,7 @@ public class Level10GateController : MonoBehaviour
             {
                 isGateOpen = true;
                 areGatesOpen = true;
-                if (gateOpenSound != null) audioSource.PlayOneShot(gateOpenSound);
+                Sfx.PlayOr(gateOpenSound, audioSource, "gate");
                 
                 if (leftGateWall != null) StartCoroutine(OpenGate(leftGateWall));
                 if (rightGateWall != null) StartCoroutine(OpenGate(rightGateWall));

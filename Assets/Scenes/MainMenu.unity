@@ -3589,27 +3589,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e8b15fcab954ca54d824a7a31d40ea04, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuManager
-  mainMenuPanel: {fileID: 561261073}
-  levelSelectPanel: {fileID: 41010938}
-  settingsPanel: {fileID: 1113791478}
-  gameInfoPanel: {fileID: 948468669}
-  totalDeathCountText: {fileID: 723268290}
-  settingsTauntText: {fileID: 146371559}
   tauntMessage: Adjust Difficulty? Hah! What did you think this was, a fair game?
     Deal with it or quit.
-  gameInfoText: {fileID: 1120110930}
-  clickSound: {fileID: 8300000, guid: dfbb7c014f6ca064680bb6741afba3dd, type: 3}
-  startButton: {fileID: 1851335908}
-  levelSelectButton: {fileID: 1347374467}
-  settingsButton: {fileID: 781517685}
-  gameInfoButton: {fileID: 1267407760}
-  exitButton: {fileID: 917230684}
-  settingsBackButton: {fileID: 424140399}
-  levelSelectBackButton: {fileID: 2143727222}
-  gameInfoBackButton: {fileID: 339048989}
-  levelButtonPrefab: {fileID: 8403038614581165925, guid: cbebd3f0ad8ad4148897295d1c044bb1, type: 3}
-  levelGridParent: {fileID: 1469432037}
-  totalLevels: 14
+  totalLevels: 20
   levelDataList:
   - levelTitle: Orbit Jumper
     levelThumbnail: {fileID: 21300000, guid: 101eaedcde561fc4a944d40f002cd6ac, type: 3}
@@ -3641,9 +3623,16 @@ MonoBehaviour:
     levelThumbnail: {fileID: 21300000, guid: 52d1cffef349b0c459831f6412163a02, type: 3}
   - levelTitle: Leaking Water
     levelThumbnail: {fileID: 21300000, guid: f203e82770b77ee49b406d8490cb3d44, type: 3}
-  lockSprite: {fileID: 21300000, guid: 71ed943daa732b345b5107b5c150a65f, type: 3}
-  completedStarSprite: {fileID: 0}
-  lockSpriteScale: 0.85
+  - levelTitle: Sleeping King
+    levelThumbnail: {fileID: 21300000, guid: 15a75b604f5340689647424263900901, type: 3}
+  - levelTitle: Too Loud
+    levelThumbnail: {fileID: 21300000, guid: e161d0bd29d745a980cc6dce91416a2b, type: 3}
+  - levelTitle: Catch The Button
+    levelThumbnail: {fileID: 21300000, guid: f35150cfabb74988b4d7c06c808dac0d, type: 3}
+  - levelTitle: 99 Percent
+    levelThumbnail: {fileID: 21300000, guid: f48a804f22c8402b843a6289c97ed54a, type: 3}
+  - levelTitle: Captcha
+    levelThumbnail: {fileID: 21300000, guid: 1b52ccc680724d9a8a94c37cf1a64466, type: 3}
 --- !u!1 &1261561407
 GameObject:
   m_ObjectHideFlags: 0

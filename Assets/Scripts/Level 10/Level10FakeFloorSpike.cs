@@ -55,7 +55,7 @@ public class Level10FakeFloorSpike : MonoBehaviour
             if (!isFloorTriggered)
             {
                 isFloorTriggered = true;
-                if (trapTriggerSound != null) audioSource.PlayOneShot(trapTriggerSound);
+                Sfx.PlayOr(trapTriggerSound, audioSource, "fall");
 
                 if (floorToDisappear != null)
                 {
@@ -67,6 +67,7 @@ public class Level10FakeFloorSpike : MonoBehaviour
             if (Level10GateController.areGatesOpen && !isSpikeTriggered && leftWallSpikes != null)
             {
                 isSpikeTriggered = true;
+                Sfx.Play("spike");
                 StartCoroutine(PopSpikesOut());
             }
         }

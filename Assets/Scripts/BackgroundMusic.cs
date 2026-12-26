@@ -8,6 +8,23 @@ public class BackgroundMusic : MonoBehaviour
     [Header("Put the song for THIS scene here:")]
     public AudioClip sceneMusic; // Har scene ke BGM Manager me us scene ka gaana daalna
 
+    private static bool quiet;
+
+    /// <summary>For levels with their own music.</summary>
+    public static void SetQuiet(bool on)
+    {
+        quiet = on;
+        ApplySettings();
+    }
+
+    public static void ApplySettings()
+    {
+        if (instance == null) return;
+        if (instance.audioSource == null) instance.audioSource = instance.GetComponent<AudioSource>();
+        instance.audioSource.ignoreListenerVolume = true; // The Sound toggle uses the listener volume
+        instance.audioSource.mute = quiet || !GameSettings.MusicOn;
+    }
+
     void Awake()
     {
         if (instance == null)
@@ -17,6 +34,7 @@ public class BackgroundMusic : MonoBehaviour
             DontDestroyOnLoad(gameObject);
             
             audioSource = GetComponent<AudioSource>();
+            ApplySettings();
             
             if (sceneMusic != null)
             {

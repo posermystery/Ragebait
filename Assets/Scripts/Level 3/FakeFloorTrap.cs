@@ -19,7 +19,7 @@ public class FakeFloorTrap : MonoBehaviour
         if (!isTriggered && collision.CompareTag("Player"))
         {
             isTriggered = true;
-            if (fallSound != null) audioSource.PlayOneShot(fallSound);
+            Sfx.PlayOr(fallSound, audioSource, "fall");
             
             if (floorToDisappear != null)
             {

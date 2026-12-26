@@ -1,0 +1,11 @@
+# The game calls these classes by name from C#, so R8 must not rename or remove them.
+-keep class com.uaresoft.ragebait.bridge.** { *; }
+# Called by name from Google's Unity plugin
+-keep class com.google.unity.ads.** { *; }
+-keep class com.google.unity.ump.** { *; }
+-keep public class com.google.android.gms.ads.** { public *; }
+-keep public class com.google.android.ump.** { public *; }
+# Google's plugin also carries code for its Next-Gen SDK, which this game does not use or include.
+# Without this line R8 stops the build with "Missing class com.google.android.libraries.ads.mobile.sdk...".
+# Remove it if you ever switch to Next-Gen in Assets > Google Mobile Ads > Settings.
+-dontwarn com.google.android.libraries.ads.mobile.sdk.**

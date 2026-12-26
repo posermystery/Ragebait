@@ -173,7 +173,8 @@ public class SnakeController : MonoBehaviour
             }
         }
 
-        bool ateMainApple = (newHead == apple.GetGridPos());
+        // The main apple is hidden after the 5th one, but it keeps its old grid position, so ignore it then
+        bool ateMainApple = apple.gameObject.activeSelf && (newHead == apple.GetGridPos());
         
         // Did we eat an extra apple?
         bool ateExtraApple = extraApples.Contains(newHead);
@@ -228,7 +229,7 @@ public class SnakeController : MonoBehaviour
             apple.OnEaten(this);
 
         // Update adjacency for NEXT step (only relative to the MAIN apple)
-        wasAdjacentToApple = (DistanceTo(apple.GetGridPos()) == 1);
+        wasAdjacentToApple = apple.gameObject.activeSelf && (DistanceTo(apple.GetGridPos()) == 1);
 
         RebuildVisuals();
     }

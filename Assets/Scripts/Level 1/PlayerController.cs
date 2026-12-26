@@ -32,6 +32,7 @@ public class PlayerController : MonoBehaviour
 
     // Track whether the current orbit is the last one before golden
     private bool isOnLastOrbit = false;
+    private bool hasWon = false;
 
     // Radius line
     private LineRenderer radiusLine;
@@ -82,6 +83,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (hasWon) return; // Otherwise the 1.5s air timer explodes the player on the win screen
+
         timeSinceStart += Time.deltaTime;
 
         if (isOrbiting && currentOrbit != null)
@@ -216,6 +219,8 @@ public class PlayerController : MonoBehaviour
         }
         else if (collision.CompareTag("GoldenOrbit"))
         {
+            hasWon = true;
+            rb.linearVelocity = Vector2.zero;
             GameManager.Instance.WinLevel();
         }
     }

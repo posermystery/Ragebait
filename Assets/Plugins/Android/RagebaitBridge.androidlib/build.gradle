@@ -1,0 +1,19 @@
+apply plugin: 'com.android.library'
+
+dependencies {
+    // Google Play's in-app rating popup
+    implementation 'com.google.android.play:review:2.0.2'
+    // Google Play's in-app update popup
+    implementation 'com.google.android.play:app-update:2.1.0'
+}
+
+android {
+    namespace "com.uaresoft.ragebait.bridge"
+    compileSdk getProperty("unity.compileSdkVersion") as int
+    buildToolsVersion getProperty("unity.buildToolsVersion")
+    defaultConfig { minSdk getProperty("unity.minSdkVersion") as int }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

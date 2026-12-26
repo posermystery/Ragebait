@@ -1,54 +1,105 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 /// <summary>
-/// Attach this to a UI Button. While the button is held down, it sets a float/bool value.
-/// PlatformerPlayer reads these static values for movement.
+/// On-screen Left / Right / Jump button for the ball levels.
+/// Reads the fingers directly every frame instead of waiting for UI click events, so a tap is never lost,
+/// several fingers work together and a thumb can slide from Left to Right without lifting.
 /// </summary>
-public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+[DefaultExecutionOrder(-100)] // Before PlatformerPlayer, so input is used in the same frame
+public class TouchButton : MonoBehaviour
 {
     public enum ButtonType { Left, Right, Jump }
     public ButtonType buttonType;
 
-    // Static values that PlatformerPlayer will read
+    [Tooltip("How far outside the button a finger still counts, in canvas units")]
+    public float extraReach = 45f;
+
+    // Values that PlatformerPlayer reads
     public static float touchHorizontal = 0f;
-    public static bool touchJumpPressed = false;
+    private static float jumpPressedAt = -10f;
+    private static TouchButton heldDirection;
 
-    private bool isHeld = false;
+    private RectTransform rect;
+    private Vector3 normalScale;
+    private bool isHeld;
 
-    public void OnPointerDown(PointerEventData eventData)
+    /// <summary>True once per jump tap. A tap stays valid for a moment, so pressing slightly early still jumps.</summary>
+    public static bool HasJump(float window) => Time.unscaledTime - jumpPressedAt <= window;
+    public static void UseJump() => jumpPressedAt = -10f;
+
+    private void Awake()
     {
-        isHeld = true;
-
-        if (buttonType == ButtonType.Jump)
-        {
-            touchJumpPressed = true;
-        }
+        rect = (RectTransform)transform;
+        normalScale = rect.localScale;
     }
 
-    public void OnPointerUp(PointerEventData eventData)
+    private void OnEnable() => ResetInput();
+    private void OnDisable() => ResetInput();
+
+    private static void ResetInput()
     {
+        // Static values survive a scene reload, so clear them or the ball keeps walking after a restart
+        touchHorizontal = 0f;
+        heldDirection = null;
+        jumpPressedAt = -10f;
+    }
+
+    private void Update()
+    {
+        bool wasHeld = isHeld;
+        bool tapped = false;
         isHeld = false;
 
-        if (buttonType == ButtonType.Left && touchHorizontal < 0f) touchHorizontal = 0f;
-        if (buttonType == ButtonType.Right && touchHorizontal > 0f) touchHorizontal = 0f;
-    }
-
-    void Update()
-    {
-        if (isHeld)
+        if (!GameUI.PopupOpen)
         {
-            if (buttonType == ButtonType.Left) touchHorizontal = -1f;
-            if (buttonType == ButtonType.Right) touchHorizontal = 1f;
+            if (Touchscreen.current != null)
+            {
+                foreach (TouchControl touch in Touchscreen.current.touches)
+                {
+                    bool began = touch.press.wasPressedThisFrame;
+                    if (!began && !touch.press.isPressed) continue;
+                    if (!IsMine(touch.position.ReadValue())) continue;
+                    isHeld = true;
+                    if (began) tapped = true;
+                }
+            }
+            if (Mouse.current != null && (Mouse.current.leftButton.isPressed || Mouse.current.leftButton.wasPressedThisFrame)
+                && IsMine(Mouse.current.position.ReadValue()))
+            {
+                isHeld = true;
+                if (Mouse.current.leftButton.wasPressedThisFrame) tapped = true;
+            }
         }
-    }
 
-    void LateUpdate()
-    {
-        // Reset jump flag after one frame so it acts like "wasPressedThisFrame"
         if (buttonType == ButtonType.Jump)
         {
-            touchJumpPressed = false;
+            if (tapped) jumpPressedAt = Time.unscaledTime;
         }
+        else if (isHeld && (!wasHeld || heldDirection == null))
+        {
+            heldDirection = this; // The newest direction wins when both are held
+            touchHorizontal = buttonType == ButtonType.Left ? -1f : 1f;
+        }
+        else if (!isHeld && heldDirection == this)
+        {
+            heldDirection = null;
+            touchHorizontal = 0f;
+        }
+
+        rect.localScale = normalScale * (isHeld ? 0.9f : 1f);
+    }
+
+    private bool IsMine(Vector2 screenPosition)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screenPosition, null, out Vector2 local);
+        Rect area = rect.rect;
+        float left = extraReach, right = extraReach;
+        // Left and Right sit side by side: stop at the middle of the gap between them
+        if (buttonType == ButtonType.Left) right = 15f;
+        if (buttonType == ButtonType.Right) left = 15f;
+        return local.x >= area.xMin - left && local.x < area.xMax + right
+            && local.y >= area.yMin - extraReach && local.y <= area.yMax + extraReach;
     }
 }

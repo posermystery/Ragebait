@@ -32,7 +32,7 @@ public class ButtonSpikeTrap : MonoBehaviour
         if (!isTriggered && collision.CompareTag("Player"))
         {
             isTriggered = true;
-            if (trapSound != null) audioSource.PlayOneShot(trapSound);
+            Sfx.PlayOr(trapSound, audioSource, "spike");
             StartCoroutine(PopSpike());
         }
     }

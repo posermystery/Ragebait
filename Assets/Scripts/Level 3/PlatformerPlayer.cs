@@ -7,6 +7,8 @@ public class PlatformerPlayer : MonoBehaviour
     [Header("Movement")]
     public float moveSpeed = 3.5f;
     public float jumpForce = 8f;
+    [Tooltip("A jump tap this many seconds before landing still counts")]
+    public float jumpBuffer = 0.12f;
     
     [Header("Ground Detection")]
     public Transform groundCheck;
@@ -25,13 +27,14 @@ public class PlatformerPlayer : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate; // Physics runs at 50 Hz, the screen at 60: without this the ball stutters
         audioSource = GetComponent<AudioSource>();
         if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
     }
 
     void Update()
     {
-        if (isDead) return;
+        if (isDead || Time.timeScale == 0f) return; // Taps made while paused wait in TouchButton
 
         // Check if grounded (safely and ignoring self)
         isGrounded = false;
@@ -76,7 +79,7 @@ public class PlatformerPlayer : MonoBehaviour
 
         // --- MOBILE ON-SCREEN BUTTON CONTROLS ---
         if (TouchButton.touchHorizontal != 0f) horizontalInput = TouchButton.touchHorizontal;
-        if (TouchButton.touchJumpPressed) jumpPressed = true;
+        if (TouchButton.HasJump(jumpBuffer)) jumpPressed = true;
 
         // Move Player
         rb.linearVelocity = new Vector2(horizontalInput * moveSpeed, rb.linearVelocity.y);
@@ -85,7 +88,8 @@ public class PlatformerPlayer : MonoBehaviour
         if (jumpPressed && isGrounded)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
-            if (jumpSound != null) audioSource.PlayOneShot(jumpSound, jumpVolume);
+            TouchButton.UseJump();
+            Sfx.PlayOr(jumpSound, audioSource, "jump", jumpSound != null ? jumpVolume : 0.6f);
         }
         
         // Flip Sprite
