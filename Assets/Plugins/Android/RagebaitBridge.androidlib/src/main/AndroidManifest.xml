@@ -11,6 +11,14 @@
             android:authorities="${applicationId}.sharecard"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Opens the game again if Android tries to start it twice in one process (LaunchGuard) -->
+        <activity
+            android:name="com.uaresoft.ragebait.bridge.RestartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":restart"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver
             android:name="com.uaresoft.ragebait.bridge.DailyRoast"
             android:exported="false">

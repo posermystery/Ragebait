@@ -25,7 +25,11 @@ public class ShareProvider extends ContentProvider {
         return inCache.exists() || external == null ? inCache : new File(external, "share/ragebait.png");
     }
 
-    @Override public boolean onCreate() { return true; }
+    // Runs before the game screen is created, so the launch guard starts from here
+    @Override public boolean onCreate() {
+        LaunchGuard.install(getContext());
+        return true;
+    }
     @Override public String getType(Uri uri) { return "image/png"; }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
