@@ -233,6 +233,8 @@ public class GameManager : MonoBehaviour
         
         // Dynamically spawn the Home button in all levels
         CreateHomeButton();
+
+        if (SceneManager.GetActiveScene().name != "MainMenu") GameStats.LevelStart(currentLevelNumber, LevelDeaths);
     }
 
     private void CreateHomeButton()
@@ -345,7 +347,7 @@ public class GameManager : MonoBehaviour
 
     public void GameOver(string reason)
     {
-        if (isGameOver || isLevelWon) return;
+        if (isGameOver || isLevelWon || isLeaving) return;
 
         isGameOver = true;
         StartCoroutine(EnableRestartDelay());
@@ -364,15 +366,34 @@ public class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("DeathCount", deathCount);
         PlayerPrefs.SetInt("Deaths_L" + currentLevelNumber, LevelDeaths + 1);
         PlayerPrefs.Save();
+        GameStats.LevelDeath(currentLevelNumber, LevelDeaths);
         UpdateDeathUI();
 
+        string roast = rageMessages[Random.Range(0, rageMessages.Length)];
+        if (currentLevelNumber == 21 && roast.Contains("airplane mode")) roast = rageMessages[0]; // That one would give the trick away
+
         // Level 2 gives no reason on purpose
-        ResultScreen.Show(false, "YOU DIED", "Reason: " + reason, rageMessages[Random.Range(0, rageMessages.Length)], currentLevelNumber, LevelDeaths);
+        ResultScreen.Show(false, "YOU DIED", "Reason: " + reason, roast, currentLevelNumber, LevelDeaths);
+    }
+
+    /// <summary>The player watched an ad to skip this level: opens the next one without counting a win.</summary>
+    public void SkipLevel()
+    {
+        if (isLevelWon || isLeaving) return;
+
+        isLeaving = true;
+        if (currentLevelNumber >= PlayerPrefs.GetInt("UnlockedLevel", 1))
+        {
+            PlayerPrefs.SetInt("UnlockedLevel", currentLevelNumber + 1);
+            PlayerPrefs.Save();
+        }
+        GameStats.LevelSkipped(currentLevelNumber, LevelDeaths);
+        LoadNextLevel();
     }
 
     public void WinLevel()
     {
-        if (isGameOver || isLevelWon) return;
+        if (isGameOver || isLevelWon || isLeaving) return;
 
         isLevelWon = true;
         StartCoroutine(EnableRestartDelay());
@@ -388,7 +409,9 @@ public class GameManager : MonoBehaviour
         if (winSound != null) audioSource.PlayOneShot(winSound);
         AndroidBridge.Vibrate(40, 140);
         AdsManager.CountFinishedLevel();
+        GameStats.LevelComplete(currentLevelNumber, LevelDeaths);
         if (hintButton != null) hintButton.SetActive(false);
+        HintSystem.HideSkipButton();
 
         string message;
         if (currentLevelNumber == 1)
@@ -471,11 +494,39 @@ public class GameManager : MonoBehaviour
         {
             message = "You just told a game that you are a robot. It explains everything. The reflexes. The deaths. The lack of friends.\n\n(Tap to suffer...)";
         }
+        else if (currentLevelNumber == 21)
+        {
+            message = "They ask you to do this on every single flight. You ignored it until people died. You can switch it off again now, captain.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 22)
+        {
+            message = "You needed a brighter screen because you are not very bright. Turn it down again before your eyes and your battery die.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 23)
+        {
+            message = "You beat him by aiming straight at his face. Years of football tactics, and that is what worked.\n\n(Tap to suffer...)";
+        }
+        else if (currentLevelNumber == 24)
+        {
+            message = "KING SAYS: level passed. This time it is true.\n\n(KING SAYS: tap to continue...)";
+        }
+        else if (currentLevelNumber == 25)
+        {
+            message = "You broke a clock to pass a math exam. Your teachers were right about you.\n\n(Tap to suffer...)";
+        }
         else
         {
             message = "You beat Level " + currentLevelNumber + ". Still doesn't change the fact that you're terrible at this game.\n\n(Tap to continue...)";
         }
         ResultScreen.Show(true, "LEVEL PASSED.", null, message, currentLevelNumber, LevelDeaths);
+    }
+
+    /// <summary>Level 24: looks and sounds like winning, but nothing is saved, counted or unlocked.</summary>
+    public GameObject ShowFakeWin()
+    {
+        if (winSound != null) audioSource.PlayOneShot(winSound);
+        AndroidBridge.Vibrate(40, 140);
+        return ResultScreen.Show(true, "LEVEL PASSED.", null, "Wow, you can follow orders. Your future boss is going to love you.\n\n(Tap to continue...)", currentLevelNumber, LevelDeaths);
     }
 
     private void UpdateDeathUI()

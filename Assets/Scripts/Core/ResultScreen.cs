@@ -9,7 +9,7 @@ using UnityEngine.UI;
 public static class ResultScreen
 {
     /// <param name="message">What the king says. A last paragraph in brackets becomes the "tap to..." line.</param>
-    public static void Show(bool won, string title, string reason, string message, int level, int levelDeaths)
+    public static GameObject Show(bool won, string title, string reason, string message, int level, int levelDeaths)
     {
         // Over the level and its buttons, but under the home and hint buttons (9999)
         Canvas canvas = GameUI.NewCanvas("ResultScreen", 9990);
@@ -60,6 +60,7 @@ public static class ResultScreen
 
         GameSystems.Run(GameUI.PopIn(bubble.rectTransform));
         GameSystems.Run(Pulse(tap));
+        return canvas.gameObject;
     }
 
     private static IEnumerator Pulse(Text text)

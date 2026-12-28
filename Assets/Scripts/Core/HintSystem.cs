@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The lightbulb at the side of every level. One ad buys the hint for that level;
-/// after that the same hint can be read again for free.
+/// after that the same hint can be read again for free, and a second button offers to skip the level for another ad.
 /// </summary>
 public static class HintSystem
 {
@@ -30,6 +30,11 @@ public static class HintSystem
         "Stop chasing it. Take your finger off the screen and wait. In a few seconds it gets lonely and comes back. Then press it.",
         "Waiting worked in Level 11. Not here. Put your finger on the bar and pull it to the right yourself. If it slips, pull again.",
         "Nobody passes the picture test. Read the small line at the bottom of the card and tell the truth.",
+        "No pilot can beat that storm. Look at the signs above the plane. What do they ask you to do with your PHONE on a real flight? Already on? Switch it off and on again.",
+        "The switch in the room is dead, but your PHONE can make light. Pull down the settings and slide the screen brightness all the way up. Already full? Turn it down, then up again.",
+        "The keeper dives on every single shot, so the corners are always his. Shoot straight at HIM. He will not be there anymore.",
+        "Only obey orders that start with KING SAYS. If it just says TAP RED, keep your hands off. The Queen does not count. And that is true until the very end, even when you think you have won.",
+        "Three seconds are never enough, so stop the time. Put your finger on the CLOCK and hold it until it breaks. Then solve the questions slowly. Now you may even use a calculator.",
     };
 
     private static string Key(int level) => "HintOwned_" + level;
@@ -38,6 +43,7 @@ public static class HintSystem
 
     private static RawImage icon;
     private static int iconLevel;
+    private static GameObject skipButton;
 
     public static GameObject CreateButton(Transform canvas, int level)
     {
@@ -47,8 +53,53 @@ public static class HintSystem
         Button button = GameUI.IconButton("HintButton", Owned(level) ? "hint" : "hint_ad", canvas, new Vector2(-100f, -245f), () => Open(level));
         icon = button.transform.Find("Icon").GetComponent<RawImage>();
         iconLevel = level;
+        skipButton = null;
+        if (Owned(level)) ShowSkipButton(canvas, level);
         return button.gameObject;
     }
+
+    // ---------------------------------------------------------------- skipping a level
+
+    /// <summary>Only after the hint, and only while the next level is still locked.</summary>
+    private static bool CanSkip(int level) =>
+        Owned(level) && PlayerPrefs.GetInt("UnlockedLevel", 1) <= level && Application.CanStreamedLevelBeLoaded("Level" + (level + 1));
+
+    private static void ShowSkipButton(Transform canvas, int level)
+    {
+        if (skipButton != null || !CanSkip(level)) return;
+        skipButton = GameUI.IconButton("SkipButton", "skip_ad", canvas, new Vector2(-100f, -385f), () => OpenSkip(level)).gameObject;
+    }
+
+    public static void HideSkipButton()
+    {
+        if (skipButton != null) skipButton.SetActive(false);
+    }
+
+    private static void OpenSkip(int level)
+    {
+        if (GameUI.PopupOpen) return;
+        if (TransitionManager.Instance != null && TransitionManager.Instance.IsTransitioning) return;
+
+        RectTransform card = GameUI.OpenPopup(new Vector2(880f, 920f), GameUI.ClosePopup);
+        GameUI.Picture("skip_ad", card, new Vector2(0f, 295f), new Vector2(210f, 210f));
+        GameUI.Label("GIVING UP?", card, new Vector2(0f, 135f), new Vector2(780f, 90f), 66, GameUI.Ink);
+        GameUI.Label("Even the hint didn't help? Watch one ad and I'll open Level " + (level + 1) + ". I will remember this.", card, new Vector2(0f, 5f), new Vector2(740f, 170f), 36, GameUI.Grey);
+        GameUI.StickerButton("WATCH AD, SKIP LEVEL", card, new Vector2(0f, -160f), new Vector2(720f, 130f), GameUI.Yellow, GameUI.Ink, () => WatchSkip(level));
+        GameUI.StickerButton("NO, ONE MORE TRY", card, new Vector2(0f, -310f), new Vector2(720f, 110f), GameUI.Cream, GameUI.Ink, GameUI.ClosePopup);
+    }
+
+    private static void WatchSkip(int level)
+    {
+        GameUI.ClosePopup();
+        AdsManager.ShowRewarded(result =>
+        {
+            if (result == AdResult.Skipped) GameUI.Toast("No ad, no skip. Back to suffering.");
+            else if (result == AdResult.NotAvailable) GameUI.Toast("No ad right now. Check your internet and try again.");
+            else if (GameManager.Instance != null && GameManager.Instance.currentLevelNumber == level) GameManager.Instance.SkipLevel();
+        });
+    }
+
+    // ---------------------------------------------------------------- the hint
 
     public static void Open(int level)
     {
@@ -76,7 +127,12 @@ public static class HintSystem
             }
             PlayerPrefs.SetInt(Key(level), 1);
             PlayerPrefs.Save();
-            if (icon != null && iconLevel == level) icon.texture = GameUI.Tex("hint");
+            GameStats.HintUnlocked(level, PlayerPrefs.GetInt("Deaths_L" + level, 0));
+            if (icon != null && iconLevel == level)
+            {
+                icon.texture = GameUI.Tex("hint");
+                ShowSkipButton(icon.canvas.transform, level);
+            }
             ShowHint(level, result == AdResult.NotAvailable ? "No ad showed up, so this one's on me." : null);
         });
     }

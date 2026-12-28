@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "7173687695",
+    "project_id": "ragebait-e2e77",
+    "storage_bucket": "ragebait-e2e77.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:7173687695:android:6a99abbab3a5b620cfe3fa",
+        "android_client_info": {
+          "package_name": "com.uaresoft.ragebait"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBx4t8pDkvC2pAAQsPkPMOA8PFGoOHxIg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

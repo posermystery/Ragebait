@@ -5,11 +5,14 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Resources;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.BatteryManager;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.Settings;
 import android.util.Log;
 
 import com.google.android.play.core.review.ReviewManager;
@@ -42,6 +45,35 @@ public final class Bridge {
         AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         return max <= 0 ? -1 : (int) Math.ceil(audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100.0 / max);
+    }
+
+    /** Level 21. 1 while the phone is in airplane mode, also when Wi-Fi was switched on again. Needs no permission. */
+    public static int airplaneMode(Activity activity) {
+        return Settings.Global.getInt(activity.getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) != 0 ? 1 : 0;
+    }
+
+    /** Level 22. The brightness slider, 0 to 100, or -1. Reading it needs no permission. */
+    public static int brightness(Activity activity) {
+        int now = Settings.System.getInt(activity.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, -1);
+        if (now < 0) return -1;
+        // Usually 255, but some phones count much further
+        int max = 255;
+        Resources system = Resources.getSystem();
+        int id = system.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android");
+        if (id != 0) max = Math.max(max, system.getInteger(id));
+        return Math.min(100, Math.round(now * 100f / max));
+    }
+
+    /** Level 23. 1 while the battery saver is on. Needs no permission. */
+    public static int batterySaver(Activity activity) {
+        PowerManager power = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+        if (power != null && power.isPowerSaveMode()) return 1;
+        try {
+            // Xiaomi has its own battery saver and does not always tell Android about it
+            return Settings.System.getInt(activity.getContentResolver(), "POWER_SAVE_MODE_OPEN", 0) == 1 ? 1 : 0;
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     public static void shareImage(Activity activity, String path, String text) {

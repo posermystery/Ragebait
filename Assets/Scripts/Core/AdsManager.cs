@@ -7,7 +7,7 @@ public enum AdResult { Rewarded, Skipped, NotAvailable }
 
 /// <summary>
 /// The only place the game asks for ads.
-///  - Rewarded ad: only when the player taps the hint button and agrees.
+///  - Rewarded ad: only when the player taps the hint or skip button and agrees.
 ///  - Interstitial: after every 3 finished levels, never after a death.
 ///
 /// Real ads need the "Google Mobile Ads" package, the AdMob App ID in Assets > Google Mobile Ads > Settings,
@@ -31,6 +31,18 @@ public static class AdsManager
     private static readonly Queue<Action> mainThread = new Queue<Action>();
 
     public static bool IsShowing { get; private set; }
+
+    // The Editor keeps static values between two plays, so an ad left open would block the next play
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Reset()
+    {
+        IsShowing = false;
+        AudioListener.pause = false;
+        lock (mainThread) mainThread.Clear();
+#if RAGEBAIT_ADMOB
+        AdMobAds.Reset();
+#endif
+    }
 
     public static void Init()
     {

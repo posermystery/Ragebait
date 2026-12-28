@@ -119,13 +119,13 @@ public class GyroMazeController : MonoBehaviour
 
     private IEnumerator ShowIntroText()
     {
-        warningText.text = "Tilt your device to move!";
+        warningText.text = "Tilt your device\nto move!";
         warningText.color = Color.yellow;
         
         yield return new WaitForSeconds(3f);
         
         // Only clear if the flip hasn't already overwritten it
-        if (warningText.text == "Tilt your device to move!")
+        if (warningText.text == "Tilt your device\nto move!")
         {
             warningText.text = "";
         }

@@ -14,6 +14,13 @@ public static class AdMobAds
     public static bool RewardedReady => rewarded != null && rewarded.CanShowAd();
     public static bool InterstitialReady => interstitial != null && interstitial.CanShowAd();
 
+    public static void Reset()
+    {
+        rewarded = null;
+        interstitial = null;
+        started = false;
+    }
+
     public static void Init()
     {
         // Shows Google's consent form where the law needs it (set the message up in AdMob > Privacy & messaging)
@@ -39,7 +46,9 @@ public static class AdMobAds
 
     private static void StartAds()
     {
-        if (started || !ConsentInformation.CanRequestAds()) return;
+        if (!ConsentInformation.CanRequestAds()) return;
+        GameStats.Allow(); // Same consent answer covers the statistics
+        if (started) return;
         started = true;
         MobileAds.Initialize(status => AdsManager.OnMainThread(() => { LoadRewarded(); LoadInterstitial(); }));
     }

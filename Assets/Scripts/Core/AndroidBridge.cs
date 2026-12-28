@@ -54,6 +54,15 @@ public static class AndroidBridge
     /// <summary>Volume of games and music on the phone, 0 to 100. -1 if it can't be read.</summary>
     public static int MediaVolume() => Get("Bridge", "mediaVolume", -1);
 
+    /// <summary>1 if the phone is in airplane mode, 0 if not, -1 if it can't be read.</summary>
+    public static int AirplaneMode() => Get("Bridge", "airplaneMode", -1);
+
+    /// <summary>Screen brightness set on the phone, 0 to 100. -1 if it can't be read.</summary>
+    public static int Brightness() => Get("Bridge", "brightness", -1);
+
+    /// <summary>1 if the phone's battery saver is on, 0 if not, -1 if it can't be read.</summary>
+    public static int BatterySaver() => Get("Bridge", "batterySaver", -1);
+
     // A yes or no question. Always no outside Android.
     private static bool Ask(string className, string method) => Get(className, method, false);
 

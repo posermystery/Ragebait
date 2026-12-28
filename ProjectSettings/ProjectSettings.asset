@@ -697,7 +697,7 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: RAGEBAIT_ADMOB
+    Android: RAGEBAIT_ADMOB;RAGEBAIT_FIREBASE
     Standalone: 
   additionalCompilerArguments: {}
   platformArchitecture: {}

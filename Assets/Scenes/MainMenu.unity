@@ -3591,7 +3591,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuManager
   tauntMessage: Adjust Difficulty? Hah! What did you think this was, a fair game?
     Deal with it or quit.
-  totalLevels: 20
+  totalLevels: 25
   levelDataList:
   - levelTitle: Orbit Jumper
     levelThumbnail: {fileID: 21300000, guid: 101eaedcde561fc4a944d40f002cd6ac, type: 3}
@@ -3633,6 +3633,16 @@ MonoBehaviour:
     levelThumbnail: {fileID: 21300000, guid: f48a804f22c8402b843a6289c97ed54a, type: 3}
   - levelTitle: Captcha
     levelThumbnail: {fileID: 21300000, guid: 1b52ccc680724d9a8a94c37cf1a64466, type: 3}
+  - levelTitle: Turbulence
+    levelThumbnail: {fileID: 21300000, guid: 79a3341f2e4e4844878e0388b6e6e69f, type: 3}
+  - levelTitle: Dark Maze
+    levelThumbnail: {fileID: 21300000, guid: 31fe3267323b40aebf9afd1f483ca6d3, type: 3}
+  - levelTitle: Penalty
+    levelThumbnail: {fileID: 21300000, guid: 65a61f77204f4d43aa332faa724fea1f, type: 3}
+  - levelTitle: King Says
+    levelThumbnail: {fileID: 21300000, guid: eb754b692b7745919f4e9da46e703646, type: 3}
+  - levelTitle: Impossible Exam
+    levelThumbnail: {fileID: 21300000, guid: b1d54c9387fd45f79a6eb2aaa19eb5d8, type: 3}
 --- !u!1 &1261561407
 GameObject:
   m_ObjectHideFlags: 0
